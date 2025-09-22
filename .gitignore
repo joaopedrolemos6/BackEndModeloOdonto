@@ -1,0 +1,332 @@
+# =====================================================
+# ORAL PRIME FLOW - BACKEND GITIGNORE
+# =====================================================
+
+# Dependências
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Diretório de cobertura gerado por instrumentos de cobertura de código
+lib-cov
+
+# Diretório de cobertura do nyc
+.nyc_output
+
+# Cobertura de testes Jest
+coverage/
+*.lcov
+
+# Arquivos de runtime do node
+.grunt
+
+# Dependency directories
+jspm_packages/
+
+# Arquivos opcionais de cache do npm
+.npm
+
+# Cache opcional do ESLint
+.eslintcache
+
+# Cache do Microbundle
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+
+# Histórico REPL
+.node_repl_history
+
+# Saída do 'npm pack'
+*.tgz
+
+# Arquivo de integridade do Yarn
+.yarn-integrity
+
+# =====================================================
+# ARQUIVOS DE AMBIENTE E CONFIGURAÇÃO
+# =====================================================
+
+# Variáveis de ambiente
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+
+# Arquivos de configuração específicos
+config/local.json
+config/production.json
+config/development.json
+
+# =====================================================
+# BUILD E DISTRIBUIÇÃO
+# =====================================================
+
+# Diretório de build TypeScript
+dist/
+build/
+
+# Arquivos de build
+*.tsbuildinfo
+
+# =====================================================
+# LOGS
+# =====================================================
+
+# Logs da aplicação
+logs/
+*.log
+logs
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Logs do sistema
+/var/log/
+*.out
+
+# =====================================================
+# ARQUIVOS TEMPORÁRIOS
+# =====================================================
+
+# Arquivos temporários do SO
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Arquivos temporários do editor
+*~
+*.swp
+*.swo
+*.tmp
+.vscode/settings.json
+.idea/
+
+# =====================================================
+# BANCO DE DADOS
+# =====================================================
+
+# Arquivos de banco local (SQLite)
+*.db
+*.sqlite
+*.sqlite3
+
+# Dumps de banco
+*.sql.gz
+dumps/
+backups/
+
+# Cache de consultas
+.query_cache/
+
+# =====================================================
+# CERTIFICADOS E CHAVES
+# =====================================================
+
+# Certificados SSL
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+
+# Chaves SSH
+id_rsa
+id_rsa.pub
+*.ppk
+
+# =====================================================
+# UPLOADS E MÍDIA
+# =====================================================
+
+# Diretório de uploads
+uploads/
+media/
+public/uploads/
+
+# Arquivos de mídia temporários
+*.tmp.jpg
+*.tmp.png
+*.tmp.pdf
+
+# =====================================================
+# TESTES
+# =====================================================
+
+# Cobertura de testes
+coverage/
+.coverage/
+*.lcov
+coverage.xml
+
+# Arquivos de teste temporários
+test-results/
+junit.xml
+
+# =====================================================
+# DOCKER E CONTAINERIZAÇÃO
+# =====================================================
+
+# Docker
+.dockerignore
+docker-compose.override.yml
+
+# Kubernetes
+*.kubeconfig
+
+# =====================================================
+# MONITORAMENTO E PERFORMANCE
+# =====================================================
+
+# New Relic
+newrelic_agent.log
+
+# Arquivos de profiling
+*.prof
+*.heap
+
+# =====================================================
+# CACHE E SESSÕES
+# =====================================================
+
+# Cache da aplicação
+.cache/
+cache/
+
+# Sessões
+sessions/
+
+# Redis dump
+dump.rdb
+
+# =====================================================
+# DOCUMENTAÇÃO GERADA
+# =====================================================
+
+# Documentação auto-gerada
+docs/generated/
+api-docs/
+
+# =====================================================
+# DEPENDÊNCIAS DE SISTEMA
+# =====================================================
+
+# Yarn
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+.pnp.*
+
+# NPM
+package-lock.json (se usando Yarn)
+yarn.lock (se usando NPM)
+
+# =====================================================
+# ARQUIVOS DE PROJETO ESPECÍFICOS
+# =====================================================
+
+# Arquivos de configuração local
+.local
+local/
+
+# Backups
+*.backup
+*.bak
+
+# Arquivos de merge
+*.orig
+
+# =====================================================
+# SEGURANÇA
+# =====================================================
+
+# Arquivos de credenciais
+credentials.json
+service-account.json
+*.credentials
+
+# Tokens
+.token
+tokens/
+
+# =====================================================
+# DESENVOLVIMENTO
+# =====================================================
+
+# Arquivos de debug
+debug/
+*.debug
+
+# Profiling
+.prof/
+
+# Benchmark
+benchmark/
+
+# TODO lists
+TODO.md
+NOTES.md
+
+# Rascunhos
+drafts/
+scratch/
+
+# =====================================================
+# PRODUÇÃO
+# =====================================================
+
+# PM2
+.pm2/
+ecosystem.config.js (se contém dados sensíveis)
+
+# Logs de produção
+production.log
+error.log
+access.log
+
+# =====================================================
+# OUTROS
+# =====================================================
+
+# Arquivos misc
+*.tgz
+*.tar.gz
+*.zip
+*.rar
+
+# Arquivos de lock específicos do sistema
+*.lock
+
+# Arquivos de sistema do Windows
+Desktop.ini
+$RECYCLE.BIN/
+
+# Arquivos do macOS
+.AppleDouble
+.LSOverride
+Icon?
+
+# Arquivos do Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
