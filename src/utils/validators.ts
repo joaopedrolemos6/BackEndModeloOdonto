@@ -1,3 +1,5 @@
+// src/utils/validators.ts
+
 /**
  * VALIDADORES COM ZOD
  * Esquemas de validação para todas as entidades
@@ -292,6 +294,7 @@ export const appointmentIdParamSchema = z.object({
  * Validar CPF
  */
 function isValidCPF(cpf: string): boolean {
+  if (!cpf) return false;
   const cleanCPF = cpf.replace(/[^\d]/g, '');
   
   if (cleanCPF.length !== 11) return false;
@@ -319,15 +322,16 @@ function isValidCPF(cpf: string): boolean {
  * Validar data
  */
 function isValidDate(dateString: string): boolean {
-  const date = new Date(dateString);
+  // A regex no schema já garante o formato YYYY-MM-DD
   const [year, month, day] = dateString.split('-').map(Number);
   
+  // Cria a data em UTC para evitar problemas de fuso horário
+  const date = new Date(Date.UTC(year, month - 1, day));
+  
   return (
-    date instanceof Date &&
-    !isNaN(date.getTime()) &&
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
   );
 }
 

@@ -19,9 +19,6 @@ interface DatabaseConfig {
   database: string;
   connectionLimit: number;
   queueLimit: number;
-  acquireTimeout: number;
-  timeout: number;
-  reconnect: boolean;
   charset: string;
   timezone: string;
 }
@@ -37,9 +34,6 @@ const config: DatabaseConfig = {
   database: process.env.DB_NAME || 'oral_prime_flow',
   connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT || '10'),
   queueLimit: parseInt(process.env.DB_QUEUE_LIMIT || '0'),
-  acquireTimeout: parseInt(process.env.DB_ACQUIRE_TIMEOUT || '60000'),
-  timeout: parseInt(process.env.DB_TIMEOUT || '60000'),
-  reconnect: true,
   charset: 'utf8mb4',
   timezone: 'local',
 };
@@ -49,6 +43,8 @@ const config: DatabaseConfig = {
  */
 export const pool = mysql.createPool({
   ...config,
+  acquireTimeout: parseInt(process.env.DB_ACQUIRE_TIMEOUT || '60000'),
+  timeout: parseInt(process.env.DB_TIMEOUT || '60000'),
   waitForConnections: true,
   supportBigNumbers: true,
   bigNumberStrings: true,
@@ -68,8 +64,8 @@ export const createConnection = async (): Promise<void> => {
     // Testar conexão
     await connection.ping();
     
-    // Configurar timezone
-    await connection.query('SET time_zone = ?', [process.env.TZ || 'America/Sao_Paulo']);
+    // CORREÇÃO: Usar o offset UTC em vez do nome da timezone para máxima compatibilidade
+    await connection.query("SET time_zone = '-03:00'");
     
     // Configurar modo SQL para garantir compatibilidade
     await connection.query(`SET sql_mode = 'STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO'`);
@@ -80,7 +76,7 @@ export const createConnection = async (): Promise<void> => {
     console.log(`📊 Pool configurado com ${config.connectionLimit} conexões máximas`);
   } catch (error) {
     console.error('❌ Erro ao conectar com MySQL:', error);
-    throw error;
+    process.exit(1); // Encerra a aplicação se não conseguir conectar ao banco
   }
 };
 
@@ -181,6 +177,7 @@ export const healthCheck = async (): Promise<{
     connected: boolean;
     poolStats: ReturnType<typeof getPoolStats>;
     responseTime?: number;
+    error?: string;
   };
 }> => {
   const startTime = Date.now();
@@ -193,10 +190,20 @@ export const healthCheck = async (): Promise<{
     const responseTime = Date.now() - startTime;
     
     return {
+      status: 'healthy',
+      details: {
+        connected: true,
+        poolStats: getPoolStats(),
+        responseTime,
+      },
+    };
+  } catch (error: any) {
+    return {
       status: 'unhealthy',
       details: {
         connected: false,
         poolStats: getPoolStats(),
+        error: error.message
       },
     };
   }
@@ -216,19 +223,9 @@ if (process.env.NODE_ENV === 'production') {
   setInterval(() => {
     const stats = getPoolStats();
     if (stats.freeConnections > 5) {
-      // Log quando há muitas conexões livres
       console.log(`📊 Pool stats: ${stats.freeConnections} conexões livres de ${stats.totalConnections}`);
     }
   }, 300000); // A cada 5 minutos
 }
 
-export default pool;healthy',
-      details: {
-        connected: true,
-        poolStats: getPoolStats(),
-        responseTime,
-      },
-    };
-  } catch (error) {
-    return {
-      status: '
+export default pool;

@@ -1,15 +1,17 @@
+// src/routes/index.ts
+
 /**
  * CONFIGURAÇÃO PRINCIPAL DE ROTAS
  * Centraliza todas as rotas da aplicação
  */
 
 import { Application } from 'express';
-import authRoutes from './auth';
-// import userRoutes from './users';
-// import dentistRoutes from './dentists';
-// import serviceRoutes from './services';
-// import appointmentRoutes from './appointments';
-// import adminRoutes from './admin';
+import authRoutes from './authRoutes';
+import userRoutes from './userRoutes';
+import dentistRoutes from './dentistRoutes';
+import serviceRoutes from './serviceRoutes';
+import appointmentRoutes from './appointmentRoutes';
+import adminRoutes from './adminRoutes';
 
 /**
  * Configurar todas as rotas da aplicação
@@ -31,19 +33,19 @@ export const setupRoutes = (app: Application): void => {
   app.use(`${API_PREFIX}/auth`, authRoutes);
 
   // Rotas de usuários
-  // app.use(`${API_PREFIX}/users`, userRoutes);
+  app.use(`${API_PREFIX}/users`, userRoutes);
 
   // Rotas de dentistas
-  // app.use(`${API_PREFIX}/dentists`, dentistRoutes);
+  app.use(`${API_PREFIX}/dentists`, dentistRoutes);
 
   // Rotas de serviços
-  // app.use(`${API_PREFIX}/services`, serviceRoutes);
+  app.use(`${API_PREFIX}/services`, serviceRoutes);
 
   // Rotas de agendamentos
-  // app.use(`${API_PREFIX}/appointments`, appointmentRoutes);
+  app.use(`${API_PREFIX}/appointments`, appointmentRoutes);
 
   // Rotas administrativas
-  // app.use(`${API_PREFIX}/admin`, adminRoutes);
+  app.use(`${API_PREFIX}/admin`, adminRoutes);
 
   // Documentação da API (placeholder)
   app.get(`${API_PREFIX}/docs`, (req, res) => {
@@ -85,46 +87,13 @@ export const setupRoutes = (app: Application): void => {
           list: 'GET /appointments',
           create: 'POST /appointments',
           get: 'GET /appointments/:id',
-          update: 'PUT /appointments/:id',
+          update: 'PUT /appointments/:id/status',
           cancel: 'POST /appointments/:id/cancel',
           confirm: 'POST /appointments/:id/confirm'
         },
         admin: {
           dashboard: 'GET /admin/dashboard',
-          appointments: 'GET /admin/appointments',
-          calendar: 'GET /admin/calendar',
           stats: 'GET /admin/stats'
-        }
-      },
-      authentication: {
-        type: 'Bearer Token',
-        header: 'Authorization: Bearer <token>',
-        login: `POST ${API_PREFIX}/auth/login`,
-        register: `POST ${API_PREFIX}/auth/register`
-      },
-      examples: {
-        login: {
-          method: 'POST',
-          url: `/auth/login`,
-          body: {
-            email: 'admin@oralprime.com',
-            password: 'admin123'
-          }
-        },
-        createAppointment: {
-          method: 'POST',
-          url: '/appointments',
-          headers: {
-            'Authorization': 'Bearer <your-token>',
-            'Content-Type': 'application/json'
-          },
-          body: {
-            dentist_id: 1,
-            service_id: 1,
-            appointment_date: '2025-01-15',
-            appointment_time: '14:00:00',
-            notes: 'Consulta de rotina'
-          }
         }
       }
     });

@@ -1,12 +1,16 @@
+// src/models/user.ts
+
 /**
  * MODELO DE USUÁRIO
  * Operações de banco de dados para usuários
  */
 
-import { executeQuery, executeQuerySingle, executeTransaction } from '@/database/connection';
+import { executeQuery, executeQuerySingle } from '@/database/connection';
 import { User, UserPublic, CreateUserData, UpdateUserData } from '@/types';
 import { ApiError, NotFoundError } from '@/utils/errors';
 import bcrypt from 'bcrypt';
+import { pool } from '@/database/connection'; // <-- 1. Importar o 'pool'
+import { ResultSetHeader } from 'mysql2'; // <-- 2. Importar o tipo para o resultado
 
 export class UserModel {
   /**
@@ -143,8 +147,8 @@ export class UserModel {
     const saltRounds = parseInt(process.env.BCRYPT_SALT_ROUNDS || '12');
     const hashedPassword = await bcrypt.hash(userData.password, saltRounds);
 
-    // Inserir usuário
-    const result = await executeQuerySingle<any>(
+    // 3. CORREÇÃO: Usar pool.execute diretamente para a operação de INSERT
+    const [result] = await pool.execute<ResultSetHeader>(
       `INSERT INTO users (email, password, name, phone, date_of_birth, cpf, role)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
@@ -217,7 +221,7 @@ export class UserModel {
     updateFields.push('updated_at = CURRENT_TIMESTAMP');
     params.push(id);
 
-    await executeQuerySingle(
+    await executeQuery(
       `UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`,
       params
     );
@@ -255,7 +259,7 @@ export class UserModel {
     const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
 
     // Atualizar senha
-    await executeQuerySingle(
+    await executeQuery(
       'UPDATE users SET password = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
       [hashedPassword, id]
     );
@@ -270,7 +274,7 @@ export class UserModel {
       throw new NotFoundError('Usuário', id);
     }
 
-    await executeQuerySingle(
+    await executeQuery(
       'UPDATE users SET is_active = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
       [id]
     );
@@ -290,7 +294,7 @@ export class UserModel {
       throw new NotFoundError('Usuário', id);
     }
 
-    await executeQuerySingle(
+    await executeQuery(
       'UPDATE users SET is_active = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
       [id]
     );
@@ -343,7 +347,7 @@ export class UserModel {
     updateFields.push('updated_at = CURRENT_TIMESTAMP');
     params.push(id);
 
-    await executeQuerySingle(
+    await executeQuery(
       `UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`,
       params
     );
@@ -386,49 +390,6 @@ export class UserModel {
       admins: stats.admins || 0,
       recentRegistrations: stats.recentRegistrations || 0
     };
-  }
-
-  /**
-   * Buscar usuários por IDs
-   */
-  static async findByIds(ids: number[]): Promise<UserPublic[]> {
-    if (ids.length === 0) return [];
-
-    const placeholders = ids.map(() => '?').join(',');
-    
-    const users = await executeQuery<UserPublic>(
-      `SELECT id, email, name, phone, date_of_birth, cpf, role, is_active, created_at, updated_at
-       FROM users 
-       WHERE id IN (${placeholders}) AND is_active = TRUE
-       ORDER BY name`,
-      ids
-    );
-
-    return users;
-  }
-
-  /**
-   * Validar se o usuário pode ser removido
-   */
-  static async canBeDeleted(id: number): Promise<{ canDelete: boolean; reason?: string }> {
-    // Verificar se usuário tem agendamentos futuros
-    const futureAppointments = await executeQuerySingle<{ count: number }>(
-      `SELECT COUNT(*) as count 
-       FROM appointments 
-       WHERE patient_id = ? 
-       AND appointment_date >= CURDATE() 
-       AND status IN ('pending', 'confirmed')`,
-      [id]
-    );
-
-    if (futureAppointments && futureAppointments.count > 0) {
-      return {
-        canDelete: false,
-        reason: `Usuário possui ${futureAppointments.count} agendamento(s) futuro(s)`
-      };
-    }
-
-    return { canDelete: true };
   }
 }
 
