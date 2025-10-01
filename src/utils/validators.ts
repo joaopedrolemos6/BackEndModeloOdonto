@@ -6,7 +6,7 @@
  */
 
 import { z } from 'zod';
-import { USER_ROLES, APPOINTMENT_STATUSES, DAYS_OF_WEEK } from '@/types';
+import { USER_ROLES, APPOINTMENT_STATUSES } from '@/types';
 
 // =====================================================
 // VALIDADORES BÁSICOS REUTILIZÁVEIS
@@ -16,7 +16,8 @@ import { USER_ROLES, APPOINTMENT_STATUSES, DAYS_OF_WEEK } from '@/types';
 const cpfSchema = z
   .string()
   .regex(/^\d{3}\.\d{3}\.\d{3}-\d{2}$/, 'CPF deve estar no formato 000.000.000-00')
-  .refine(isValidCPF, 'CPF inválido');
+  .refine(isValidCPF, 'CPF inválido')
+  .optional();
 
 // Telefone
 const phoneSchema = z
@@ -287,57 +288,9 @@ export const appointmentIdParamSchema = z.object({
 });
 
 // =====================================================
-// FUNÇÕES HELPER DE VALIDAÇÃO
+// VALIDAÇÕES DE NEGÓCIO
 // =====================================================
 
-/**
- * Validar CPF
- */
-function isValidCPF(cpf: string): boolean {
-  if (!cpf) return false;
-  const cleanCPF = cpf.replace(/[^\d]/g, '');
-  
-  if (cleanCPF.length !== 11) return false;
-  if (/^(\d)\1{10}$/.test(cleanCPF)) return false; // Todos os dígitos iguais
-  
-  // Validar dígitos verificadores
-  let sum = 0;
-  for (let i = 0; i < 9; i++) {
-    sum += parseInt(cleanCPF.charAt(i)) * (10 - i);
-  }
-  let digit1 = 11 - (sum % 11);
-  if (digit1 > 9) digit1 = 0;
-  
-  sum = 0;
-  for (let i = 0; i < 10; i++) {
-    sum += parseInt(cleanCPF.charAt(i)) * (11 - i);
-  }
-  let digit2 = 11 - (sum % 11);
-  if (digit2 > 9) digit2 = 0;
-  
-  return digit1 === parseInt(cleanCPF.charAt(9)) && digit2 === parseInt(cleanCPF.charAt(10));
-}
-
-/**
- * Validar data
- */
-function isValidDate(dateString: string): boolean {
-  // A regex no schema já garante o formato YYYY-MM-DD
-  const [year, month, day] = dateString.split('-').map(Number);
-  
-  // Cria a data em UTC para evitar problemas de fuso horário
-  const date = new Date(Date.UTC(year, month - 1, day));
-  
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
-}
-
-/**
- * Validar se o horário está dentro do intervalo de funcionamento
- */
 export const businessHoursSchema = z.object({
   appointment_time: timeSchema
 }).refine(
@@ -345,19 +298,13 @@ export const businessHoursSchema = z.object({
     const time = data.appointment_time;
     const [hours, minutes] = time.split(':').map(Number);
     const totalMinutes = hours * 60 + minutes;
-    
-    // Horário de funcionamento: 7:00 às 21:00
-    const startMinutes = 7 * 60; // 7:00
+    const startMinutes = 7 * 60; // 07:00
     const endMinutes = 21 * 60;  // 21:00
-    
     return totalMinutes >= startMinutes && totalMinutes <= endMinutes;
   },
   'Horário deve estar entre 07:00 e 21:00'
 );
 
-/**
- * Validar se não é fim de semana (para alguns serviços)
- */
 export const weekdayOnlySchema = z.object({
   appointment_date: dateSchema
 }).refine(
@@ -369,9 +316,6 @@ export const weekdayOnlySchema = z.object({
   'Agendamentos não são permitidos nos finais de semana'
 );
 
-/**
- * Esquema combinado para criação de agendamento com validações de negócio
- */
 export const createAppointmentWithBusinessRulesSchema = createAppointmentSchema
   .merge(businessHoursSchema)
   .refine(
@@ -379,14 +323,42 @@ export const createAppointmentWithBusinessRulesSchema = createAppointmentSchema
       const appointmentDateTime = new Date(`${data.appointment_date}T${data.appointment_time}`);
       const now = new Date();
       const minAdvanceTime = new Date(now.getTime() + 60 * 60 * 1000); // 1 hora de antecedência
-      
       return appointmentDateTime >= minAdvanceTime;
     },
     'Agendamento deve ser feito com pelo menos 1 hora de antecedência'
   );
 
 // =====================================================
-// TIPOS INFERIDOS DOS ESQUEMAS
+// FUNÇÕES HELPER
+// =====================================================
+
+function isValidCPF(cpf: string): boolean {
+  if (!cpf) return false;
+  const cleanCPF = cpf.replace(/[^\d]/g, '');
+  if (cleanCPF.length !== 11) return false;
+  if (/^(\d)\1{10}$/.test(cleanCPF)) return false;
+
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += parseInt(cleanCPF.charAt(i)) * (10 - i);
+  let digit1 = 11 - (sum % 11);
+  if (digit1 > 9) digit1 = 0;
+
+  sum = 0;
+  for (let i = 0; i < 10; i++) sum += parseInt(cleanCPF.charAt(i)) * (11 - i);
+  let digit2 = 11 - (sum % 11);
+  if (digit2 > 9) digit2 = 0;
+
+  return digit1 === parseInt(cleanCPF.charAt(9)) && digit2 === parseInt(cleanCPF.charAt(10));
+}
+
+function isValidDate(dateString: string): boolean {
+  const [year, month, day] = dateString.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+// =====================================================
+// TIPOS INFERIDOS
 // =====================================================
 
 export type LoginData = z.infer<typeof loginSchema>;
@@ -412,41 +384,41 @@ export default {
   changePasswordSchema,
   resetPasswordSchema,
   confirmResetPasswordSchema,
-  
+
   // Usuários
   createUserSchema,
   updateUserSchema,
   updateUserRoleSchema,
-  
+
   // Dentistas
   createDentistSchema,
   updateDentistSchema,
-  
+
   // Serviços
   createServiceSchema,
   updateServiceSchema,
-  
+
   // Agendamentos
   createAppointmentSchema,
   updateAppointmentSchema,
   updateAppointmentStatusSchema,
   createAppointmentWithBusinessRulesSchema,
-  
+
   // Disponibilidade
   createAvailabilitySchema,
   updateAvailabilitySchema,
   createScheduleExceptionSchema,
-  
+
   // Queries
   paginationSchema,
   appointmentFiltersSchema,
   availabilityQuerySchema,
-  
+
   // Parâmetros
   idParamSchema,
   userIdParamSchema,
   appointmentIdParamSchema,
-  
+
   // Validações de negócio
   businessHoursSchema,
   weekdayOnlySchema

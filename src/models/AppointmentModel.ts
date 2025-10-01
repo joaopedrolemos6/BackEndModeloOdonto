@@ -1,12 +1,14 @@
 // src/models/AppointmentModel.ts
 
-import { executeQuery, executeQuerySingle } from '@/database/connection';
+import { executeQuery, executeQuerySingle, pool } from '@/database/connection';
 import { Appointment, AppointmentDetailed, AppointmentQuery, CreateAppointmentData, UpdateAppointmentStatusData, UserPublic } from '@/types';
 import { NotFoundError } from '@/utils/errors';
+import { ResultSetHeader } from 'mysql2';
 
 export class AppointmentModel {
   /**
-   * Listar agendamentos com detalhes, com filtros e paginação
+   * Listar agendamentos com detalhes, com filtros e paginação.
+   * Pacientes podem ver apenas seus próprios agendamentos, enquanto admins podem ver todos.
    */
   static async findAll(filters: AppointmentQuery, currentUser: UserPublic): Promise<AppointmentDetailed[]> {
     let query = 'SELECT * FROM appointments_detailed';
@@ -17,11 +19,9 @@ export class AppointmentModel {
     if (currentUser.role === 'patient') {
       whereClauses.push('patient_id = ?');
       params.push(currentUser.id);
-    } else {
-        if (filters.patient_id) {
-            whereClauses.push('patient_id = ?');
-            params.push(filters.patient_id);
-        }
+    } else if (filters.patient_id) { // Admin pode filtrar por paciente
+        whereClauses.push('patient_id = ?');
+        params.push(filters.patient_id);
     }
 
     if (filters.dentist_id) {
@@ -51,19 +51,20 @@ export class AppointmentModel {
   }
 
   /**
-   * Encontrar um agendamento por ID com detalhes
+   * Encontrar um agendamento por ID com detalhes.
    */
   static async findById(id: number): Promise<AppointmentDetailed | null> {
     return executeQuerySingle<AppointmentDetailed>('SELECT * FROM appointments_detailed WHERE id = ?', [id]);
   }
 
   /**
-   * Criar um novo agendamento
+   * Criar um novo agendamento.
    */
   static async create(data: CreateAppointmentData & { patient_id: number, end_time: string, total_price: number }): Promise<Appointment> {
     const { patient_id, dentist_id, service_id, appointment_date, appointment_time, end_time, notes, total_price } = data;
     
-    const result = await executeQuerySingle<any>(
+    // Usar pool.execute para garantir que o resultado do INSERT seja capturado corretamente
+    const [result] = await pool.execute<ResultSetHeader>(
       `INSERT INTO appointments (patient_id, dentist_id, service_id, appointment_date, appointment_time, end_time, notes, total_price, created_by) 
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [patient_id, dentist_id, service_id, appointment_date, appointment_time, end_time, notes, total_price, patient_id]
@@ -71,20 +72,21 @@ export class AppointmentModel {
 
     const newAppointmentId = result.insertId;
     const newAppointment = await executeQuerySingle<Appointment>('SELECT * FROM appointments WHERE id = ?', [newAppointmentId]);
+    
     if (!newAppointment) {
-        throw new Error("Failed to create appointment");
+        throw new Error("Falha ao criar o agendamento e recuperá-lo.");
     }
     return newAppointment;
   }
 
   /**
-   * Atualizar o status de um agendamento
+   * Atualizar o status de um agendamento (confirmar, cancelar, etc.).
    */
   static async updateStatus(id: number, data: UpdateAppointmentStatusData, userId: number): Promise<Appointment> {
-    const { status, cancellation_reason } = data;
+    const { status, cancellation_reason, notes } = data;
     
     const setClauses = ['status = ?'];
-    const params = [status];
+    const params: (string | number | null)[] = [status];
 
     if (status === 'confirmed') {
         setClauses.push('confirmed_by = ?');
@@ -97,8 +99,13 @@ export class AppointmentModel {
             params.push(cancellation_reason);
         }
     }
+
+    if (notes) {
+        setClauses.push('notes = ?');
+        params.push(notes);
+    }
     
-    const result = await executeQuery<any>(
+    const [result] = await pool.execute<ResultSetHeader>(
         `UPDATE appointments SET ${setClauses.join(', ')} WHERE id = ?`,
         [...params, id]
     );

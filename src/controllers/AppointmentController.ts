@@ -1,53 +1,63 @@
 // src/controllers/AppointmentController.ts
 
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import { catchAsync } from '@/middlewares/errorHandler';
 import AppointmentModel from '@/models/AppointmentModel';
-import { createAppointmentWithBusinessRulesSchema, updateAppointmentStatusSchema } from '@/utils/validators';
+import ServiceModel from '@/models/ServiceModel';
+import UserModel from '@/models/user';
+import { createAppointmentSchema, updateAppointmentStatusSchema } from '@/utils/validators';
 import { AuthenticatedRequest } from '@/types';
 import { NotFoundError, AuthorizationError } from '@/utils/errors';
-import ServiceModel from '@/models/ServiceModel';
 
 export class AppointmentController {
   /**
-   * Criar um novo agendamento
+   * Criar um novo agendamento (aberto para convidados)
    */
-  static createAppointment = catchAsync(async (req: AuthenticatedRequest, res: Response) => {
-    const patientId = req.user!.id;
-    const validatedData = createAppointmentWithBusinessRulesSchema.parse(req.body);
+  static createAppointment = catchAsync(async (req: Request, res: Response) => {
+    // 1. Valida os dados do agendamento e do paciente vindos do formulário
+    const validatedData = createAppointmentSchema.parse(req.body);
+    const { name, email, phone } = validatedData;
 
-    // Buscar duração e preço do serviço
+    // 2. Encontra ou cria um registro de paciente com base no email
+    const patient = await UserModel.findOrCreateGuest({ name, email, phone });
+
+    // 3. Busca o serviço para obter a duração e o preço
     const service = await ServiceModel.findById(validatedData.service_id);
     if (!service) {
         throw new NotFoundError('Serviço', validatedData.service_id);
     }
     
-    // Calcular horário de término
+    // 4. Calcula o horário de término do agendamento
     const startTime = new Date(`${validatedData.appointment_date}T${validatedData.appointment_time}`);
     const endTime = new Date(startTime.getTime() + service.duration_minutes * 60000);
     const endTimeString = endTime.toTimeString().split(' ')[0];
 
+    // 5. Monta o payload final com todos os dados necessários
     const appointmentData = {
         ...validatedData,
-        patient_id: patientId,
+        patient_id: patient.id,
         end_time: endTimeString,
         total_price: service.price,
     };
 
+    // 6. Cria o agendamento no banco de dados
     const newAppointment = await AppointmentModel.create(appointmentData);
     res.status(201).json({ success: true, data: newAppointment, message: 'Agendamento criado com sucesso.' });
   });
 
   /**
-   * Listar agendamentos (Admin vê todos, paciente vê apenas os seus)
+   * Listar agendamentos (requer autenticação)
    */
   static getAllAppointments = catchAsync(async (req: AuthenticatedRequest, res: Response) => {
-    const appointments = await AppointmentModel.findAll(req.query, req.user!);
+    if (!req.user) {
+      throw new AuthorizationError('Autenticação necessária para ver os agendamentos.');
+    }
+    const appointments = await AppointmentModel.findAll(req.query, req.user);
     res.status(200).json({ success: true, data: appointments });
   });
 
   /**
-   * Obter um agendamento específico
+   * Obter um agendamento específico (requer autenticação)
    */
   static getAppointmentById = catchAsync(async (req: AuthenticatedRequest, res: Response) => {
     const appointmentId = parseInt(req.params.id);
@@ -57,7 +67,7 @@ export class AppointmentController {
       throw new NotFoundError('Agendamento', appointmentId);
     }
     
-    // Garantir que o paciente só possa ver seus próprios agendamentos
+    // Paciente só pode ver seus próprios agendamentos
     if (req.user!.role === 'patient' && appointment.patient_id !== req.user!.id) {
         throw new AuthorizationError('Você não tem permissão para ver este agendamento.');
     }
@@ -66,7 +76,7 @@ export class AppointmentController {
   });
   
   /**
-   * Cancelar ou confirmar um agendamento
+   * Atualizar status de um agendamento (requer autenticação)
    */
   static updateAppointmentStatus = catchAsync(async (req: AuthenticatedRequest, res: Response) => {
       const appointmentId = parseInt(req.params.id);
