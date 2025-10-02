@@ -1,7 +1,7 @@
 // src/controllers/DentistController.ts
 
 import { Request, Response } from 'express';
-import { catchAsync } from '@/middlewares/errorHandler';
+import { catchAsync } from '@/utils/catchAsync';
 import DentistModel from '@/models/DentistModel';
 import { createDentistSchema, updateDentistSchema, availabilityQuerySchema } from '@/utils/validators';
 import { NotFoundError } from '@/utils/errors';

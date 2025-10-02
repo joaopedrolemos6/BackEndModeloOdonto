@@ -1,7 +1,7 @@
 // src/controllers/ServiceController.ts
 
 import { Request, Response } from 'express';
-import { catchAsync } from '@/middlewares/errorHandler';
+import { catchAsync } from '@/utils/catchAsync';
 import ServiceModel from '@/models/ServiceModel';
 import { createServiceSchema, updateServiceSchema } from '@/utils/validators';
 import { NotFoundError } from '@/utils/errors';

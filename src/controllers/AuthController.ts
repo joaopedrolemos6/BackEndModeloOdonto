@@ -13,7 +13,7 @@ import {
 } from '@/middlewares/auth';
 import { AuthenticatedRequest, ApiResponse, AuthResponse } from '@/types';
 import { ApiError, AuthenticationError } from '@/utils/errors';
-import { catchAsync } from '@/middlewares/errorHandler';
+import { catchAsync } from '@/utils/catchAsync';
 import UserModel from '@/models/User';
 import {
   loginSchema,

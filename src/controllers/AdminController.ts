@@ -1,8 +1,9 @@
 // src/controllers/AdminController.ts
 
 import { Request, Response } from 'express';
-import { catchAsync } from '@/middlewares/errorHandler';
+import { catchAsync } from '@/utils/catchAsync';
 import UserModel from '@/models/user';
+import AppointmentModel from '@/models/AppointmentModel';
 import { executeQuerySingle } from '@/database/connection';
 
 export class AdminController {
@@ -41,7 +42,18 @@ export class AdminController {
     res.status(200).json({ success: true, data: stats });
   });
 
-  // Outros métodos de admin podem ser adicionados aqui
+  /**
+   * Obter agendamentos formatados para o FullCalendar
+   */
+  static getCalendarAppointments = catchAsync(async (req: Request, res: Response) => {
+    const { start, end } = req.query;
+    if (typeof start !== 'string' || typeof end !== 'string') {
+        return res.status(400).json({ success: false, error: 'Parâmetros start e end são obrigatórios.' });
+    }
+    
+    const events = await AppointmentModel.findForCalendar(start, end);
+    res.status(200).json(events); // FullCalendar espera um array de eventos diretamente
+  });
 }
 
 export default AdminController;

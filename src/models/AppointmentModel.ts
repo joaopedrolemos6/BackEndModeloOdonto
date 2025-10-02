@@ -1,7 +1,7 @@
 // src/models/AppointmentModel.ts
 
 import { executeQuery, executeQuerySingle, pool } from '@/database/connection';
-import { Appointment, AppointmentDetailed, AppointmentQuery, CreateAppointmentData, UpdateAppointmentStatusData, UserPublic } from '@/types';
+import { Appointment, AppointmentDetailed, AppointmentQuery, CalendarEvent, CreateAppointmentData, UpdateAppointmentStatusData, UserPublic } from '@/types';
 import { NotFoundError } from '@/utils/errors';
 import { ResultSetHeader } from 'mysql2';
 
@@ -67,7 +67,8 @@ export class AppointmentModel {
     const [result] = await pool.execute<ResultSetHeader>(
       `INSERT INTO appointments (patient_id, dentist_id, service_id, appointment_date, appointment_time, end_time, notes, total_price, created_by) 
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [patient_id, dentist_id, service_id, appointment_date, appointment_time, end_time, notes, total_price, patient_id]
+      // CORREÇÃO APLICADA AQUI:
+      [patient_id, dentist_id, service_id, appointment_date, appointment_time, end_time, notes || null, total_price, patient_id]
     );
 
     const newAppointmentId = result.insertId;
@@ -120,6 +121,46 @@ export class AppointmentModel {
     }
     return updatedAppointment;
   }
+  /**
+   * Busca e formata agendamentos para o FullCalendar.
+   */
+  static async findForCalendar(startDate: string, endDate: string): Promise<CalendarEvent[]> {
+    const appointments = await executeQuery<AppointmentDetailed>(
+      'SELECT * FROM appointments_detailed WHERE appointment_date BETWEEN ? AND ?',
+      [startDate, endDate]
+    );
+
+    // Mapeia os dados para o formato que o FullCalendar espera
+    return appointments.map(appt => ({
+      id: String(appt.id),
+      title: `${appt.patient_name} - ${appt.service_name}`,
+      start: `${appt.appointment_date}T${appt.appointment_time}`,
+      end: `${appt.appointment_date}T${appt.end_time}`,
+      extendedProps: {
+        patientName: appt.patient_name,
+        dentistName: appt.dentist_name,
+        serviceName: appt.service_name,
+        status: appt.status,
+        notes: appt.notes
+      },
+      // Adiciona cores com base no status do agendamento
+      backgroundColor: getStatusColor(appt.status),
+      borderColor: getStatusColor(appt.status)
+    }));
+  }
 }
+/**
+ * Helper para definir a cor do evento com base no status.
+ */
+function getStatusColor(status: Appointment['status']): string {
+    switch (status) {
+        case 'confirmed': return '#2563eb'; // Azul
+        case 'completed': return '#16a34a'; // Verde
+        case 'cancelled': return '#dc2626'; // Vermelho
+        case 'pending': return '#f59e0b';   // Amarelo
+        default: return '#6b7280';          // Cinza
+    }
+}
+
 
 export default AppointmentModel;

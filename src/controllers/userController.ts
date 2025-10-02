@@ -1,7 +1,7 @@
 // src/controllers/UserController.ts
 
 import { Request, Response } from 'express';
-import { catchAsync } from '@/middlewares/errorHandler';
+import { catchAsync } from '@/utils/catchAsync';
 import UserModel from '@/models/user';
 import { createUserSchema, updateUserSchema, updateUserRoleSchema } from '@/utils/validators';
 import { AuthenticatedRequest, PaginatedResponse, UserPublic } from '@/types';

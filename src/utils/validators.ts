@@ -16,7 +16,6 @@ import { USER_ROLES, APPOINTMENT_STATUSES } from '@/types';
 const cpfSchema = z
   .string()
   .regex(/^\d{3}\.\d{3}\.\d{3}-\d{2}$/, 'CPF deve estar no formato 000.000.000-00')
-  .refine(isValidCPF, 'CPF inválido')
   .optional();
 
 // Telefone
@@ -41,8 +40,7 @@ const passwordSchema = z
 // Data
 const dateSchema = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato YYYY-MM-DD')
-  .refine(isValidDate, 'Data inválida');
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato YYYY-MM-DD');
 
 // Horário
 const timeSchema = z
@@ -183,7 +181,11 @@ export const createAppointmentSchema = z.object({
     'Data do agendamento deve ser hoje ou no futuro'
   ),
   appointment_time: timeSchema,
-  notes: z.string().max(500, 'Observações muito longas').optional()
+  notes: z.string().max(500, 'Observações muito longas').optional(),
+  // CORREÇÃO APLICADA AQUI: Adicionando os campos do paciente
+  name: z.string().min(2, 'Nome é obrigatório'),
+  email: emailSchema,
+  phone: z.string().optional() // Deixando opcional, mas pode ser obrigatório se preferir
 });
 
 export const updateAppointmentSchema = z.object({

@@ -12,7 +12,7 @@ router.use(authenticateToken, requireAdmin);
 // GET /api/v1/admin/dashboard -> Obter estatísticas para o dashboard
 router.get('/dashboard', AdminController.getDashboardStats);
 
-// Outras rotas de admin podem ser adicionadas aqui
-// router.get('/stats', AdminController.getSystemStats);
+// GET /api/v1/admin/calendar -> Obter agendamentos para o FullCalendar
+router.get('/calendar', AdminController.getCalendarAppointments);
 
 export default router;
