@@ -43,15 +43,15 @@ const config: DatabaseConfig = {
  */
 export const pool = mysql.createPool({
   ...config,
-  acquireTimeout: parseInt(process.env.DB_ACQUIRE_TIMEOUT || '60000'),
-  timeout: parseInt(process.env.DB_TIMEOUT || '60000'),
   waitForConnections: true,
   supportBigNumbers: true,
   bigNumberStrings: true,
   dateStrings: false,
-  debug: process.env.NODE_ENV === 'development' ? false : false,
-  multipleStatements: false,
-  namedPlaceholders: true,
+  connectTimeout: parseInt(process.env.DB_TIMEOUT || '60000'),
+  acquireTimeout: parseInt(process.env.DB_ACQUIRE_TIMEOUT || '60000'),
+  
+  // ---> ESTA É A LINHA QUE CORRIGE O ERRO <---
+  namedPlaceholders: false, 
 });
 
 /**
@@ -61,13 +61,8 @@ export const createConnection = async (): Promise<void> => {
   try {
     const connection = await pool.getConnection();
     
-    // Testar conexão
     await connection.ping();
-    
-    // CORREÇÃO: Usar o offset UTC em vez do nome da timezone para máxima compatibilidade
     await connection.query("SET time_zone = '-03:00'");
-    
-    // Configurar modo SQL para garantir compatibilidade
     await connection.query(`SET sql_mode = 'STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO'`);
     
     connection.release();
@@ -76,7 +71,7 @@ export const createConnection = async (): Promise<void> => {
     console.log(`📊 Pool configurado com ${config.connectionLimit} conexões máximas`);
   } catch (error) {
     console.error('❌ Erro ao conectar com MySQL:', error);
-    process.exit(1); // Encerra a aplicação se não conseguir conectar ao banco
+    process.exit(1);
   }
 };
 
@@ -84,24 +79,36 @@ export const createConnection = async (): Promise<void> => {
  * Executar query com tratamento de erro
  */
 export const executeQuery = async <T = any>(
-  query: string, 
+  query: string,
   params?: any[]
 ): Promise<T[]> => {
   let connection;
   try {
     connection = await pool.getConnection();
+
+    console.log('>>> executeQuery chamado com:', {
+      query: query.replace(/\s+/g, ' '),
+      params,
+    });
+
+    if (params && params.some((p) => p === undefined || Number.isNaN(p))) {
+      console.error('⚠️ Parâmetros inválidos detectados:', params);
+    }
+
     const [rows] = await connection.execute(query, params);
     return rows as T[];
   } catch (error) {
-    console.error('❌ Erro ao executar query:', {
-      query: query.substring(0, 100) + '...',
-      error: error instanceof Error ? error.message : error
+    console.error('❌ Erro ao executar query (executeQuery):', {
+      query: query.substring(0, 200),
+      params,
+      error: error instanceof Error ? error.message : error,
     });
     throw error;
   } finally {
     if (connection) connection.release();
   }
 };
+
 
 /**
  * Executar query com resultado único
@@ -124,14 +131,11 @@ export const executeTransaction = async <T = any>(
   
   try {
     await connection.beginTransaction();
-    
     const results: T[] = [];
-    
     for (const { query, params } of queries) {
       const [rows] = await connection.execute(query, params);
       results.push(rows as T);
     }
-    
     await connection.commit();
     return results;
   } catch (error) {
@@ -171,22 +175,13 @@ export const closePool = async (): Promise<void> => {
 /**
  * Health check do banco
  */
-export const healthCheck = async (): Promise<{
-  status: 'healthy' | 'unhealthy';
-  details: {
-    connected: boolean;
-    poolStats: ReturnType<typeof getPoolStats>;
-    responseTime?: number;
-    error?: string;
-  };
-}> => {
+export const healthCheck = async (): Promise<any> => {
   const startTime = Date.now();
   
   try {
     const connection = await pool.getConnection();
     await connection.ping();
     connection.release();
-    
     const responseTime = Date.now() - startTime;
     
     return {

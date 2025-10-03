@@ -21,16 +21,27 @@ export class UserController {
    * Listar todos os usuários com paginação (Apenas Admin)
    */
   static getAllUsers = catchAsync(async (req: Request, res: Response) => {
-    const { page = 1, limit = 10, search, role } = req.query;
-    const result = await UserModel.findAll(Number(page), Number(limit), search as string, role as string);
-    
-    const response: PaginatedResponse<UserPublic> = {
-        success: true,
-        data: result.users,
-        pagination: result.pagination
-    };
-    res.status(200).json(response);
-  });
+  // Extrai query params
+  const { page, limit, search, role } = req.query;
+
+  // Conversões seguras com defaults
+  const pageNum = parseInt(String(page ?? '1'), 10);
+  const limitNum = parseInt(String(limit ?? '10'), 10);
+
+  // Validação e fallback
+  const safePage = Number.isNaN(pageNum) || pageNum <= 0 ? 1 : pageNum;
+  const safeLimit = Number.isNaN(limitNum) || limitNum <= 0 ? 10 : limitNum;
+
+  const result = await UserModel.findAll(safePage, safeLimit, search as string, role as string);
+
+  const response: PaginatedResponse<UserPublic> = {
+    success: true,
+    data: result.users,
+    pagination: result.pagination,
+  };
+
+  res.status(200).json(response);
+});
 
   /**
    * Obter um usuário pelo ID

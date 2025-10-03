@@ -3,7 +3,7 @@
 import { Router } from 'express';
 import UserController from '@/controllers/UserController';
 import { authenticateToken, requireAdmin, requireOwnershipOrAdmin } from '@/middlewares/auth';
-import { validateContentType } from '@/middlewares/errorHandler';
+import { validateContentType } from '@/middlewares/validators';
 
 const router = Router();
 

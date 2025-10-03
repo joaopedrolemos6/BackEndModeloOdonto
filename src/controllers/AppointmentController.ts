@@ -1,7 +1,7 @@
 // src/controllers/AppointmentController.ts
 
 import { Request, Response } from 'express';
-import { catchAsync } from '@/middlewares/errorHandler';
+import { catchAsync } from '@/utils/catchAsync';
 import AppointmentModel from '@/models/AppointmentModel';
 import ServiceModel from '@/models/ServiceModel';
 import UserModel from '@/models/user';

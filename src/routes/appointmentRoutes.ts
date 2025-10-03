@@ -3,7 +3,7 @@
 import { Router } from 'express';
 import AppointmentController from '@/controllers/AppointmentController';
 import { authenticateToken } from '@/middlewares/auth';
-import { validateContentType } from '@/middlewares/errorHandler';
+import { validateContentType } from '@/middlewares/validators';
 
 const router = Router();
 

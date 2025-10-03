@@ -6,7 +6,7 @@
 import { Router } from 'express';
 import AuthController from '@/controllers/AuthController';
 import { authenticateToken, verifyRefreshToken } from '@/middlewares/auth';
-import { validateContentType } from '@/middlewares/errorHandler';
+import { validateContentType } from '@/middlewares/validators';
 
 const router = Router();
 

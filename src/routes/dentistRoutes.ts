@@ -3,7 +3,7 @@
 import { Router } from 'express';
 import DentistController from '@/controllers/DentistController';
 import { authenticateToken, requireAdmin } from '@/middlewares/auth';
-import { validateContentType } from '@/middlewares/errorHandler';
+import { validateContentType } from '@/middlewares/validators';
 
 const router = Router();
 
