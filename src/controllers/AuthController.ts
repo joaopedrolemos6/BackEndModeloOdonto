@@ -14,7 +14,7 @@ import {
 import { AuthenticatedRequest, ApiResponse, AuthResponse } from '@/types';
 import { ApiError, AuthenticationError } from '@/utils/errors';
 import { catchAsync } from '@/utils/catchAsync';
-import UserModel from '@/models/User';
+import { UserModel } from '@/models/User';
 import {
   loginSchema,
   registerSchema,

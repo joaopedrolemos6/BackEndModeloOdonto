@@ -14,25 +14,20 @@ export class AppointmentController {
    * Criar um novo agendamento (aberto para convidados)
    */
   static createAppointment = catchAsync(async (req: Request, res: Response) => {
-    // 1. Valida os dados do agendamento e do paciente vindos do formulário
     const validatedData = createAppointmentSchema.parse(req.body);
     const { name, email, phone } = validatedData;
 
-    // 2. Encontra ou cria um registro de paciente com base no email
     const patient = await UserModel.findOrCreateGuest({ name, email, phone });
 
-    // 3. Busca o serviço para obter a duração e o preço
     const service = await ServiceModel.findById(validatedData.service_id);
     if (!service) {
         throw new NotFoundError('Serviço', validatedData.service_id);
     }
     
-    // 4. Calcula o horário de término do agendamento
     const startTime = new Date(`${validatedData.appointment_date}T${validatedData.appointment_time}`);
     const endTime = new Date(startTime.getTime() + service.duration_minutes * 60000);
     const endTimeString = endTime.toTimeString().split(' ')[0];
 
-    // 5. Monta o payload final com todos os dados necessários
     const appointmentData = {
         ...validatedData,
         patient_id: patient.id,
@@ -40,7 +35,6 @@ export class AppointmentController {
         total_price: service.price,
     };
 
-    // 6. Cria o agendamento no banco de dados
     const newAppointment = await AppointmentModel.create(appointmentData);
     res.status(201).json({ success: true, data: newAppointment, message: 'Agendamento criado com sucesso.' });
   });
@@ -67,7 +61,6 @@ export class AppointmentController {
       throw new NotFoundError('Agendamento', appointmentId);
     }
     
-    // Paciente só pode ver seus próprios agendamentos
     if (req.user!.role === 'patient' && appointment.patient_id !== req.user!.id) {
         throw new AuthorizationError('Você não tem permissão para ver este agendamento.');
     }
@@ -84,6 +77,15 @@ export class AppointmentController {
       
       const updatedAppointment = await AppointmentModel.updateStatus(appointmentId, validatedData, req.user!.id);
       res.status(200).json({ success: true, data: updatedAppointment, message: `Agendamento ${validatedData.status} com sucesso.`});
+  });
+
+  /**
+   * Apagar um agendamento (Apenas Admin)
+   */
+  static deleteAppointment = catchAsync(async (req: AuthenticatedRequest, res: Response) => {
+    const appointmentId = parseInt(req.params.id);
+    await AppointmentModel.delete(appointmentId);
+    res.status(200).json({ success: true, message: 'Agendamento apagado com sucesso.' });
   });
 }
 

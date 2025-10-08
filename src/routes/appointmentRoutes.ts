@@ -2,7 +2,7 @@
 
 import { Router } from 'express';
 import AppointmentController from '@/controllers/AppointmentController';
-import { authenticateToken } from '@/middlewares/auth';
+import { authenticateToken, requireAdmin } from '@/middlewares/auth';
 import { validateContentType } from '@/middlewares/validators';
 
 const router = Router();
@@ -21,5 +21,8 @@ router.get('/:id', AppointmentController.getAppointmentById);
 
 // PUT /api/v1/appointments/:id/status -> Atualizar o status (confirmar/cancelar)
 router.put('/:id/status', validateContentType, AppointmentController.updateAppointmentStatus);
+
+// DELETE /api/v1/appointments/:id -> Apagar um agendamento (Apenas Admin)
+router.delete('/:id', requireAdmin, AppointmentController.deleteAppointment);
 
 export default router;

@@ -2,7 +2,7 @@
 
 import { Request, Response } from 'express';
 import { catchAsync } from '@/utils/catchAsync';
-import UserModel from '@/models/user';
+import { UserModel } from '@/models/User';
 import { createUserSchema, updateUserSchema, updateUserRoleSchema } from '@/utils/validators';
 import { AuthenticatedRequest, PaginatedResponse, UserPublic } from '@/types';
 import { NotFoundError } from '@/utils/errors';

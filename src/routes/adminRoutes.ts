@@ -1,18 +1,15 @@
-// src/routes/adminRoutes.ts
-
 import { Router } from 'express';
-import AdminController from '@/controllers/AdminController';
-import { authenticateToken, requireAdmin } from '@/middlewares/auth';
+// A CORREÇÃO ESTÁ AQUI: usamos { AdminController } em vez de AdminController
+import { AdminController } from '../controllers/AdminController';
+import { authenticate, authorize } from '../middlewares/auth';
 
 const router = Router();
 
-// Todas as rotas aqui são protegidas e exigem privilégios de admin
-router.use(authenticateToken, requireAdmin);
+// Middleware para garantir que apenas administradores acessem estas rotas
+router.use(authenticate, authorize(['admin']));
 
-// GET /api/v1/admin/dashboard -> Obter estatísticas para o dashboard
-router.get('/dashboard', AdminController.getDashboardStats);
-
-// GET /api/v1/admin/calendar -> Obter agendamentos para o FullCalendar
+// Rotas do painel administrativo
+router.get('/stats', AdminController.getDashboardStats);
 router.get('/calendar', AdminController.getCalendarAppointments);
 
 export default router;
