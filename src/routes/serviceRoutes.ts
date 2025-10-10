@@ -1,29 +1,24 @@
-// src/routes/serviceRoutes.ts
+// Caminho do arquivo: backendmodeloodonto/src/routes/serviceRoutes.ts
 
 import { Router } from 'express';
-import ServiceController from '@/controllers/ServiceController';
-import { authenticateToken, requireAdmin } from '@/middlewares/auth';
-import { validateContentType } from '@/middlewares/validators';
+import { ServiceController } from '../controllers/ServiceController';
+// CORREÇÃO: Usando authenticateToken e requireAdmin
+import { authenticateToken, requireAdmin } from '../middlewares/auth';
+import { validate } from '../middlewares/validators';
+import { createServiceSchema, updateServiceSchema } from '../utils/validators';
 
 const router = Router();
 
-// --- Rotas Públicas ---
-// GET /api/v1/services -> Listar todos os serviços ativos
 router.get('/', ServiceController.getAllServices);
-
-// GET /api/v1/services/:id -> Obter um serviço específico
 router.get('/:id', ServiceController.getServiceById);
 
-// --- Rotas Protegidas (Apenas Admin) ---
+// Usa os middlewares corretos para as rotas de admin
 router.use(authenticateToken, requireAdmin);
 
-// POST /api/v1/services -> Criar um novo serviço
-router.post('/', validateContentType, ServiceController.createService);
-
-// PUT /api/v1/services/:id -> Atualizar um serviço
-router.put('/:id', validateContentType, ServiceController.updateService);
-
-// DELETE /api/v1/services/:id -> Desativar um serviço
-router.delete('/:id', ServiceController.deleteService);
+router.post('/', validate(createServiceSchema), ServiceController.createService);
+router
+  .route('/:id')
+  .patch(validate(updateServiceSchema), ServiceController.updateService)
+  .delete(ServiceController.deleteService);
 
 export default router;

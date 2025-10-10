@@ -1,34 +1,25 @@
-// src/routes/userRoutes.ts
+// Caminho do arquivo: backendmodeloodonto/src/routes/userRoutes.ts
 
 import { Router } from 'express';
-import UserController from '@/controllers/UserController';
-import { authenticateToken, requireAdmin, requireOwnershipOrAdmin } from '@/middlewares/auth';
-import { validateContentType } from '@/middlewares/validators';
+// CORREÇÃO: Usando authenticateToken e requireAdmin
+import { authenticateToken, requireAdmin } from '../middlewares/auth';
+import { UserController } from '../controllers/UserController';
+import { validate } from '../middlewares/validators';
+import { updateMeSchema } from '../utils/validators';
 
 const router = Router();
 
-// --- Rotas exclusivas para Admin ---
-router.use(authenticateToken, requireAdmin);
+// Aplica o middleware de autenticação correto
+router.use(authenticateToken);
 
-// POST /api/v1/users -> Criar um novo usuário
-router.post('/', validateContentType, UserController.createUser);
+router.get('/me', UserController.getMe);
+router.patch('/me', validate(updateMeSchema), UserController.updateMe);
+router.delete('/me', UserController.deleteMe);
 
-// GET /api/v1/users -> Listar todos os usuários
-router.get('/', UserController.getAllUsers);
+// Aplica o middleware de autorização correto
+router.use(requireAdmin);
 
-// PUT /api/v1/users/:id/role -> Atualizar a role de um usuário
-router.put('/:id/role', validateContentType, UserController.updateUserRole);
-
-
-// --- Rotas para usuários autenticados (Admin ou o próprio usuário) ---
-
-// GET /api/v1/users/:id -> Obter um usuário específico
-router.get('/:id', requireOwnershipOrAdmin('id'), UserController.getUserById);
-
-// PUT /api/v1/users/:id -> Atualizar um usuário
-router.put('/:id', validateContentType, requireOwnershipOrAdmin('id'), UserController.updateUser);
-
-// DELETE /api/v1/users/:id -> Desativar um usuário (Soft Delete)
-router.delete('/:id', requireOwnershipOrAdmin('id'), UserController.deleteUser);
+router.route('/').get(UserController.getAllUsers);
+router.route('/:id').get(UserController.getUser).delete(UserController.deleteUser);
 
 export default router;

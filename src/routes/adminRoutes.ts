@@ -1,15 +1,16 @@
+// Caminho do arquivo: backendmodeloodonto/src/routes/adminRoutes.ts
+
 import { Router } from 'express';
-// A CORREÇÃO ESTÁ AQUI: usamos { AdminController } em vez de AdminController
+// CORREÇÃO: Usando os nomes corretos das suas funções: authenticateToken e requireAdmin
+import { authenticateToken, requireAdmin } from '../middlewares/auth';
 import { AdminController } from '../controllers/AdminController';
-import { authenticate, authorize } from '../middlewares/auth';
 
 const router = Router();
 
-// Middleware para garantir que apenas administradores acessem estas rotas
-router.use(authenticate, authorize(['admin']));
+// As rotas agora usam os middlewares corretos
+router.use(authenticateToken, requireAdmin);
 
-// Rotas do painel administrativo
-router.get('/stats', AdminController.getDashboardStats);
+router.get('/dashboard-stats', AdminController.getDashboardStats);
 router.get('/calendar', AdminController.getCalendarAppointments);
 
 export default router;

@@ -1,28 +1,36 @@
-// src/routes/appointmentRoutes.ts
+// Caminho do arquivo: backendmodeloodonto/src/routes/appointmentRoutes.ts
 
 import { Router } from 'express';
-import AppointmentController from '@/controllers/AppointmentController';
-import { authenticateToken, requireAdmin } from '@/middlewares/auth';
-import { validateContentType } from '@/middlewares/validators';
+import { AppointmentController } from '../controllers/AppointmentController';
+// ✅ CORREÇÃO: 'authenticate' importado com chaves.
+import { authenticate } from '../middlewares/auth';
+import { validate } from '../middlewares/validators';
+import {
+  createAppointmentSchema,
+  updateAppointmentSchema,
+} from '../utils/validators';
 
 const router = Router();
 
-// ROTA PÚBLICA: Qualquer pessoa pode criar um novo agendamento.
-router.post('/', validateContentType, AppointmentController.createAppointment);
+// Rotas públicas
+router.post(
+  '/',
+  validate(createAppointmentSchema),
+  AppointmentController.createAppointment
+);
+router.get('/available-times', AppointmentController.getAvailableTimes);
 
-// A PARTIR DAQUI, TODAS AS ROTAS REQUEREM AUTENTICAÇÃO
-router.use(authenticateToken);
+// Rotas protegidas (requerem login)
+router.use(authenticate);
 
-// GET /api/v1/appointments -> Listar agendamentos (paciente vê os seus, admin vê todos)
 router.get('/', AppointmentController.getAllAppointments);
-
-// GET /api/v1/appointments/:id -> Obter um agendamento específico
-router.get('/:id', AppointmentController.getAppointmentById);
-
-// PUT /api/v1/appointments/:id/status -> Atualizar o status (confirmar/cancelar)
-router.put('/:id/status', validateContentType, AppointmentController.updateAppointmentStatus);
-
-// DELETE /api/v1/appointments/:id -> Apagar um agendamento (Apenas Admin)
-router.delete('/:id', requireAdmin, AppointmentController.deleteAppointment);
+router
+  .route('/:id')
+  .get(AppointmentController.getAppointmentById)
+  .patch(
+    validate(updateAppointmentSchema),
+    AppointmentController.updateAppointment
+  )
+  .delete(AppointmentController.deleteAppointment);
 
 export default router;

@@ -302,17 +302,3 @@ export const logUserAction = (action: string) => {
   };
 };
 
-export default {
-  authenticateToken,
-  requireAdmin,
-  requireOwnershipOrAdmin,
-  requireRoles,
-  optionalAuth,
-  verifyRefreshToken,
-  generateAccessToken,
-  generateRefreshToken,
-  saveRefreshToken,
-  revokeRefreshToken,
-  revokeAllUserTokens,
-  logUserAction
-};
